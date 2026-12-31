@@ -177,3 +177,50 @@ fn test_render_rejects_empty_required_fields() {
         .is_err()
     );
 }
+
+#[test]
+fn test_render_does_not_resubstitute_user_values() {
+    let c = config(
+        "{type}: {description}",
+        vec![
+            field("type", true, FieldType::Text),
+            field("description", true, FieldType::Text),
+        ],
+    );
+    let result = c
+        .render(&values(&[
+            ("type", "feat"),
+            ("description", "see {type} docs"),
+        ]))
+        .unwrap();
+    assert_eq!(result, "feat: see {type} docs");
+}
+
+#[test]
+fn test_render_errors_when_required_field_missing_from_values() {
+    let c = config(
+        "{type}: {description}",
+        vec![
+            field("type", true, FieldType::Text),
+            field("description", true, FieldType::Text),
+        ],
+    );
+    assert!(c.render(&values(&[("type", "feat")])).is_err());
+}
+
+#[test]
+fn test_render_reports_all_missing_required_fields() {
+    let c = config(
+        "{type} {description} {body}",
+        vec![
+            field("type", true, FieldType::Text),
+            field("description", true, FieldType::Text),
+            field("body", true, FieldType::Text),
+        ],
+    );
+    let msg = c
+        .render(&values(&[("type", "feat")]))
+        .unwrap_err()
+        .to_string();
+    assert!(msg.contains("description") && msg.contains("body"));
+}

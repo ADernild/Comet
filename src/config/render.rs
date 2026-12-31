@@ -1,8 +1,12 @@
-use std::collections::{HashMap, HashSet};
+use std::{collections::HashMap, sync::LazyLock};
 
 use anyhow::{Result, bail};
+use regex::{Captures, Regex};
 
 use super::schema::Config;
+
+/// Matches `{placeholder}` in the output template.
+static PLACEHOLDER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{([^}]+)\}").unwrap());
 
 impl Config {
     /// Render the commit message by substituting field values into the template.
@@ -10,30 +14,23 @@ impl Config {
     /// Optional fields that are emtpy are removed (along with empty parantheses, etc.).
     /// Required fields that are empty produce an error.
     pub fn render(&self, values: &HashMap<String, String>) -> Result<String> {
-        let mut output = self.output.template.clone();
-
-        let optional_fields: HashSet<String> = self
+        let missing: Vec<&str> = self
             .fields
             .iter()
-            .filter(|f| !f.required)
-            .map(|f| f.id.clone())
+            .filter(|f| f.required && values.get(&f.id).is_none_or(|v| v.is_empty()))
+            .map(|f| f.id.as_str())
             .collect();
-
-        for (key, value) in values {
-            let placeholder = format!("{{{}}}", key);
-
-            if value.is_empty() {
-                // If it's optional, remove the placeholder
-                if optional_fields.contains(key) {
-                    output = output.replace(&placeholder, "");
-                } else {
-                    // If it's required and empty, that's an error
-                    bail!("Required field '{}' cannot be empty", key);
-                }
-            } else {
-                output = output.replace(&placeholder, value);
-            }
+        if !missing.is_empty() {
+            bail!("Required fields cannot be empty: {}", missing.join(", "));
         }
+
+        let output = PLACEHOLDER_RE.replace_all(&self.output.template, |caps: &Captures| {
+            match values.get(&caps[1]) {
+                Some(v) if !v.is_empty() => v.clone(),
+                _ => String::new(),
+            }
+        });
+
         Ok(Self::clean_output(&output))
     }
 
