@@ -1,12 +1,9 @@
-use std::{collections::HashMap, sync::LazyLock};
+use std::collections::HashMap;
 
 use anyhow::{Result, bail};
-use regex::{Captures, Regex};
+use regex::Captures;
 
-use super::schema::Config;
-
-/// Matches `{placeholder}` in the output template.
-static PLACEHOLDER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{([^}]+)\}").unwrap());
+use super::{PLACEHOLDER_RE, schema::Config};
 
 impl Config {
     /// Render the commit message by substituting field values into the template.

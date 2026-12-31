@@ -107,8 +107,7 @@ impl Config {
 
     fn validate_template_fields(&self) -> Result<()> {
         // Extract placeholders from template
-        let placeholder_regex = regex::Regex::new(r"\{([^}]+)\}").unwrap();
-        let placeholders: HashSet<String> = placeholder_regex
+        let placeholders: HashSet<String> = super::PLACEHOLDER_RE
             .captures_iter(&self.output.template)
             .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string()))
             .collect();
