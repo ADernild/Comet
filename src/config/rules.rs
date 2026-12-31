@@ -7,6 +7,7 @@ use toml::Value;
 
 /// A rule that conditionally enforces constraints on field values.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Rule {
     /// Human-readable name for the rule (used in error messages)
     pub name: Option<String>,
@@ -20,7 +21,7 @@ pub struct Rule {
 
 /// An action to enforce when a rule's condition is met.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum Action {
     /// These fields must be non-empty
     Require {
@@ -42,7 +43,7 @@ pub enum Action {
 
 /// A boolean expression tree for rule conditions.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "lowercase", deny_unknown_fields)]
 pub enum Expr {
     // Logical combinators
     And(Box<Expr>, Box<Expr>),
